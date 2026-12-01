@@ -1,0 +1,8 @@
+[System Cognitive Alignment Contract]
+{{bootloader}}
+
+[Retrieved Personal Cognitive Slice for This Query]
+{{cog_slice}}
+
+[User Request]
+{{prompt}}

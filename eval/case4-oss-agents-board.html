@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coding Agent Architecture Benchmark (OSS vs Daily Baseline) · Cognitive Align Board</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-base: #f1f5f9;
+    --border: #cbd5e1;
+    --border-strong: #64748b;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #1e293b;
+    --pos-bg: #ecfdf5; --pos-fg: #065f46; --pos-bd: #6ee7b7;
+    --neg-bg: #fff1f2; --neg-fg: #9f1239; --neg-bd: #fda4af;
+    --zero-bg: #f1f5f9; --zero-fg: #334155; --zero-bd: #cbd5e1;
+    --base-bg: #eef2ff; --base-fg: #3730a3; --base-bd: #a5b4fc;
+    --warn-bg: #fffbeb; --warn-fg: #92400e; --warn-bd: #fcd34d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-base: #1e293b;
+      --border: #334155;
+      --border-strong: #94a3b8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #e2e8f0;
+      --pos-bg: #064e3b; --pos-fg: #a7f3d0; --pos-bd: #059669;
+      --neg-bg: #4c0519; --neg-fg: #fecdd3; --neg-bd: #e11d48;
+      --zero-bg: #1e293b; --zero-fg: #cbd5e1; --zero-bd: #475569;
+      --base-bg: #1e1b4b; --base-fg: #c7d2fe; --base-bd: #6366f1;
+      --warn-bg: #451a03; --warn-fg: #fde68a; --warn-bd: #d97706;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 24px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  .container { max-width: 1180px; margin: 0 auto; }
+  .reentry-bar {
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+    font-size: 13px; padding: 8px 14px; margin-bottom: 14px;
+    background: var(--surface-base); border: 1px solid var(--border); border-radius: 6px;
+  }
+  .reentry-pin { font-weight: 700; color: var(--base-fg); }
+  .sep { color: var(--border-strong); }
+  .hero-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 4px solid var(--accent); border-radius: 6px;
+    padding: 16px 20px; margin-bottom: 16px;
+  }
+  .doc-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  h1 { margin: 4px 0 8px; font-size: 20px; font-weight: 700; }
+  .bluf-verdict { font-size: 15px; font-weight: 600; margin: 0 0 14px; }
+  .scqa-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  @media (max-width: 820px) { .scqa-grid { grid-template-columns: 1fr 1fr; } }
+  .scqa-item { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-size: 12.5px; }
+  .scqa-tag { font-weight: 700; font-size: 11px; color: var(--muted); display: block; margin-bottom: 2px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 10px; font-size: 12px;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filter-btn {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 500;
+  }
+  .filter-btn.active { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+  .ibcs-legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); }
+  .ibcs-badge {
+    display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px; font-weight: 600;
+  }
+  .ibcs-verified { background: var(--accent); color: var(--surface); border: 1px solid var(--accent); }
+  .ibcs-pitch { background: transparent; color: var(--muted); border: 1.5px dashed var(--border-strong); }
+  .ibcs-uncertain { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); }
+  .matrix-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  th, td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th:last-child, td:last-child { border-right: none; }
+  thead th { background: var(--surface-base); font-size: 13px; }
+  th.col-baseline, td.cell-baseline { background: var(--base-bg); }
+  .cand-name { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+  .tag-baseline { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px; background: var(--surface); color: var(--base-fg); border: 1px solid var(--base-bd); font-weight: 600; }
+  .tag-role { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .dim-label-cell { width: 200px; background: var(--surface); }
+  .dim-title { font-weight: 600; font-size: 13px; }
+  .dim-weight { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  td.cell-cand, td.cell-baseline { cursor: pointer; }
+  .cell-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .pugh-pill { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 3px; border: 1px solid transparent; }
+  .score-pos { background: var(--pos-bg); color: var(--pos-fg); border-color: var(--pos-bd); }
+  .score-neg { background: var(--neg-bg); color: var(--neg-fg); border-color: var(--neg-bd); }
+  .score-zero { background: var(--zero-bg); color: var(--zero-fg); border-color: var(--zero-bd); }
+  .score-base { background: var(--surface); color: var(--base-fg); border-color: var(--base-bd); }
+  .cell-summary { font-size: 13px; font-weight: 500; }
+  .cell-detail {
+    display: none; margin-top: 7px; padding-top: 6px;
+    border-top: 1px dashed var(--border); font-size: 12px; color: var(--muted);
+  }
+  td.expanded .cell-detail { display: block; }
+  .hidden-secondary, .filtered-out { display: none; }
+  .total-cell { background: var(--surface-base); font-size: 14px; }
+  .tot-pos { color: var(--pos-fg); }
+  .tot-neg { color: var(--neg-fg); }
+  .muted { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .section-block { margin-bottom: 16px; }
+  .sec-heading { font-size: 12px; font-weight: 700; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .analogy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .analogy-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; font-size: 13px; }
+  .analogy-eq { font-weight: 700; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .an-anchor { color: var(--base-fg); background: var(--base-bg); padding: 1px 6px; border-radius: 3px; font-size: 12px; }
+  .analogy-diff { font-size: 12.5px; color: var(--muted); }
+  .bottom-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+  @media (max-width: 820px) { .bottom-grid { grid-template-columns: 1fr; } }
+  .guard-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; font-size: 13px; }
+  .guard-kill { border-left: 4px solid var(--neg-bd); }
+  .guard-check { border-left: 4px solid var(--base-bd); }
+  .guard-box h3 { margin: 0 0 6px; font-size: 13px; }
+  .guard-box ul { margin: 0; padding-left: 18px; }
+  .hint-tip { font-size: 11.5px; color: var(--muted); text-align: right; margin-top: -10px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  
+        <div class="reentry-bar" role="status">
+          <span class="reentry-pin">📍 Session Capsule</span>
+          <span><strong>Goal:</strong> Evaluate open-source coding agents on orthogonal systems axes</span>
+          <span class="sep">|</span>
+          <span><strong>Locked:</strong> Claude Code set as Pugh 0-Baseline</span>
+          <span class="sep">|</span>
+          <span><strong>Decision Needed:</strong> Select complementary OSS agent for batch/sandbox workflows</span>
+        </div>
+        
+  <header class="hero-card">
+    <div class="doc-kicker">Minto BLUF + Pugh 0-Baseline + IBCS Standard Board</div>
+    <h1>Coding Agent Architecture Benchmark (OSS vs Daily Baseline)</h1>
+    <p class="bluf-verdict">Verdict: Keep Claude Code (0-Baseline) for interactive multi-file refactoring; use OpenHands for isolated Docker batch runs, Aider for low-cost multi-model routing, and Cline for IDE visual step-approval.</p>
+    <div class="scqa-grid">
+      <div class="scqa-item"><span class="scqa-tag">S · Situation</span>Commercial and OSS coding agents all claim autonomous software engineering mastery</div>
+      <div class="scqa-item"><span class="scqa-tag">C · Complication</span>Projects market incomparable strengths (leaderboard scores vs token savings vs IDE UI)</div>
+      <div class="scqa-item"><span class="scqa-tag">Q · Question</span>How do Aider, Cline, and OpenHands score against Claude Code across identical architectural axes?</div>
+      <div class="scqa-item"><span class="scqa-tag">A · Answer Logic</span>Score all four across retrieval, refactor stability, sandboxing, extensibility, and model freedom</div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="filter-group">
+      <button type="button" class="filter-btn active" onclick="applyFilter('all', this)">All Primary Axes</button>
+      <button type="button" class="filter-btn" onclick="applyFilter('diff', this)">Divergent Only (Δ≠0)</button>
+      <button type="button" class="filter-btn" onclick="applyFilter('verified', this)">Verified Only</button>
+      <button type="button" class="filter-btn" onclick="expandAllDetails(this)">Expand All Evidence</button>
+      
+    </div>
+    <div class="ibcs-legend" aria-label="IBCS Fixed Visual Notation">
+      <span>IBCS Legend:</span>
+      <span class="ibcs-badge ibcs-verified">■ Verified Fact</span>
+      <span class="ibcs-badge ibcs-pitch">□ Vendor Pitch</span>
+      <span class="ibcs-badge ibcs-uncertain">▲ Single-Source / Uncertain</span>
+    </div>
+  </div>
+
+  <div class="matrix-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="dim-label-cell">Orthogonal Criterion</th>
+          <th class="col-baseline"><div class="cand-name">Claude Code</div><span class="tag-baseline">⚡ Daily Driver (0-Baseline)</span></th><th class="col-cand"><div class="cand-name">Aider</div><span class="tag-role">OSS Terminal CLI · MIT</span></th><th class="col-cand"><div class="cand-name">Cline</div><span class="tag-role">OSS VS Code Extension · Apache-2.0</span></th><th class="col-cand"><div class="cand-name">OpenHands</div><span class="tag-role">OSS Container Platform · MIT</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="dim-row primary-row" data-diff="1" data-verified="1">
+            <td class="dim-label-cell">
+              <div class="dim-title">Codebase Context Retrieval</div>
+              <div class="dim-weight">Core Signal-to-Noise</div>
+            </td>
+            
+                <td class="cell-baseline" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-base">0 Baseline</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Pure rg/glob multi-turn search; zero index lag</div>
+                  <div class="cell-detail">Eliminates vector DB staleness via model-planned lexical search + isolated subagents</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-pos">+1 Better</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Tree-sitter + PageRank RepoMap saves tokens</div>
+                  <div class="cell-detail">Builds global AST symbol call-graph in one shot with minimal prompt footprint</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-neg">-1 Worse</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Directory listing + full-file reads bloat context</div>
+                  <div class="cell-detail">Lacks AST skeleton compression or subagent isolation on monorepos</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-zero">0 Same</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Container Bash + IPython active exploration</div>
+                  <div class="cell-detail">Same tool-driven search paradigm as Claude Code inside Linux runtime</div>
+                </td>
+                </tr><tr class="dim-row primary-row" data-diff="1" data-verified="0">
+            <td class="dim-label-cell">
+              <div class="dim-title">Multi-File Refactoring Stability</div>
+              <div class="dim-weight">Daily Productivity</div>
+            </td>
+            
+                <td class="cell-baseline" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-base">0 Baseline</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Co-trained Edit/Bash loop; highest long-horizon rate</div>
+                  <div class="cell-detail">Lowest edit-format failure rate across 10+ interdependent files</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-neg">-1 Worse</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Fast on explicit /add set; weaker cross-repo discovery</div>
+                  <div class="cell-detail">Excels on bounded file sets but less autonomous on deep transitive dependencies</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-neg">-1 Worse</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Context truncation can drop early constraints</div>
+                  <div class="cell-detail">25+ step sessions occasionally regress on earlier interface invariants</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-zero">0 Same</span>
+                    <span class="ibcs-badge ibcs-pitch">□ Pitch</span>
+                  </div>
+                  <div class="cell-summary">Top SWE-bench pitch; heavier local interactive loop</div>
+                  <div class="cell-detail">Strong on autonomous issue benchmarks, slower for rapid human-in-the-loop edits</div>
+                </td>
+                </tr><tr class="dim-row primary-row" data-diff="1" data-verified="1">
+            <td class="dim-label-cell">
+              <div class="dim-title">Execution Sandbox Isolation</div>
+              <div class="dim-weight">Unattended Safety</div>
+            </td>
+            
+                <td class="cell-baseline" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-base">0 Baseline</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">OS process sandbox (seatbelt/bwrap) + gates</div>
+                  <div class="cell-detail">Lightweight write-boundary containment sharing host kernel</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-neg">-1 Worse</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Direct host execution; relies on Git rollback</div>
+                  <div class="cell-detail">No built-in process or container isolation</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-neg">-1 Worse</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Direct host terminal gated by manual UI clicks</div>
+                  <div class="cell-detail">Auto-approve mode runs directly against host filesystem</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-pos">+1 Better</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Dedicated Docker/K8s container per session</div>
+                  <div class="cell-detail">Full filesystem, network, and package isolation for untrusted code</div>
+                </td>
+                </tr><tr class="dim-row primary-row" data-diff="1" data-verified="1">
+            <td class="dim-label-cell">
+              <div class="dim-title">Extensibility (Skills / MCP)</div>
+              <div class="dim-weight">Customization Depth</div>
+            </td>
+            
+                <td class="cell-baseline" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-base">0 Baseline</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">SKILL.md + Hooks + MCP + Subagents</div>
+                  <div class="cell-detail">Complete progressive-disclosure skill and subagent ecosystem</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-neg">-1 Worse</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">CONVENTIONS.md only; no native MCP/subagents</div>
+                  <div class="cell-detail">Intentionally minimal UNIX CLI surface</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-zero">0 Same</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Native MCP marketplace + .clinerules</div>
+                  <div class="cell-detail">Strong desktop MCP integration; single-thread agent loop</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-zero">0 Same</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Keyword-triggered Microagents + Python SDK</div>
+                  <div class="cell-detail">Injects domain markdown playbooks when prompt keywords match</div>
+                </td>
+                </tr><tr class="dim-row primary-row" data-diff="1" data-verified="1">
+            <td class="dim-label-cell">
+              <div class="dim-title">Model Freedom &amp; Cost Control</div>
+              <div class="dim-weight">Openness</div>
+            </td>
+            
+                <td class="cell-baseline" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-base">0 Baseline</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Optimized for Claude models; higher token cost</div>
+                  <div class="cell-detail">Tightly tuned around Claude tool-use behavior</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-pos">+1 Better</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Best multi-model diff formats + Architect/Editor split</div>
+                  <div class="cell-detail">Tuned whole/udiff/search-replace formats across dozens of OSS &amp; frontier models</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-pos">+1 Better</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">Plug-and-play OpenRouter/Ollama + live cost meter</div>
+                  <div class="cell-detail">Per-request dollar tracking in IDE sidebar</div>
+                </td>
+                
+                <td class="cell-cand" onclick="toggleCellDetail(this)" tabindex="0">
+                  <div class="cell-top">
+                    <span class="pugh-pill score-pos">+1 Better</span>
+                    <span class="ibcs-badge ibcs-verified">■ Verified</span>
+                  </div>
+                  <div class="cell-summary">LiteLLM routing for self-hosted vLLM open weights</div>
+                  <div class="cell-detail">Standard choice for air-gapped enterprise OSS model deployments</div>
+                </td>
+                </tr>
+      </tbody>
+      <tfoot>
+        <tr><td class="dim-label-cell"><strong>Net Pugh Score (ΣΔ)</strong><div class="dim-weight">Cumulative delta vs. 0-Baseline</div></td><td class="cell-baseline total-cell"><strong>0</strong> <span class="muted">(Reference Origin)</span></td><td class="total-cell"><strong class="tot-neg">-1</strong></td><td class="total-cell"><strong class="tot-neg">-2</strong></td><td class="total-cell"><strong class="tot-pos">+2</strong></td></tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="hint-tip">Tip: Click any cell to toggle underlying source evidence (Shneiderman Details-on-Demand)</div>
+
+  
+        <section class="section-block">
+          <h2 class="sec-heading">Bridge Analogies (Diff-Mapped Against Your Known Anchors)</h2>
+          <div class="analogy-grid">
+                <div class="analogy-card">
+                  <div class="analogy-eq">
+                    <span class="an-target">Aider RepoMap</span>
+                    <span class="an-op">≈</span>
+                    <span class="an-anchor">⚡ PageRank-Weighted Table of Contents</span>
+                  </div>
+                  <div class="analogy-diff"><strong>Δ Key Difference:</strong> Instead of grepping pages on demand like Claude Code, RepoMap pre-computes a 2-page symbol call-graph index pinned in context</div>
+                </div>
+                </div>
+        </section>
+        
+
+  <div class="bottom-grid">
+    <div class="guard-box guard-kill">
+      <h3>⚖️ Kill Criteria (When Recommendation Flips)</h3>
+      <ul><li>Switch from Claude Code to OpenHands when running 50+ unattended GitHub issues or untrusted builds requiring strict Docker isolation.</li><li>Switch to Aider when restricted to self-hosted open-weight models or tight per-task API budgets.</li></ul>
+    </div>
+    <div class="guard-box guard-check">
+      <h3>🧭 Falsifiable Mental Check (Theory-Building)</h3>
+      <p style="margin:0;">Check: Pairing a mid-sized open-weight model with pure multi-turn rg search often loops after 10 steps, whereas Aider&#x27;s pre-computed RepoMap cuts blind search turns dramatically.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  let showSecondary = false;
+  let activeMode = 'all';
+  let allExpanded = false;
+
+  function toggleCellDetail(td) {
+    if (td.querySelector('.cell-detail')) td.classList.toggle('expanded');
+  }
+
+  function expandAllDetails(btn) {
+    allExpanded = !allExpanded;
+    document.querySelectorAll('td.cell-cand, td.cell-baseline').forEach(td => {
+      if (td.querySelector('.cell-detail')) td.classList.toggle('expanded', allExpanded);
+    });
+    btn.classList.toggle('active', allExpanded);
+    btn.textContent = allExpanded ? 'Collapse All Evidence' : 'Expand All Evidence';
+  }
+
+  function refreshRows() {
+    document.querySelectorAll('tr.dim-row').forEach(row => {
+      const isSec = row.classList.contains('secondary-row');
+      if (isSec && !showSecondary) {
+        row.classList.add('hidden-secondary');
+        return;
+      }
+      row.classList.remove('hidden-secondary');
+      let keep = true;
+      if (activeMode === 'diff') keep = row.dataset.diff === '1';
+      if (activeMode === 'verified') keep = row.dataset.verified === '1';
+      row.classList.toggle('filtered-out', !keep);
+    });
+  }
+
+  function applyFilter(mode, btn) {
+    activeMode = mode;
+    btn.parentElement.querySelectorAll('.filter-btn').forEach(b => {
+      if (b.id !== 'btn-secondary' && !b.textContent.includes('Evidence')) b.classList.remove('active');
+    });
+    btn.classList.add('active');
+    refreshRows();
+  }
+
+  function toggleSecondary() {
+    showSecondary = !showSecondary;
+    const btn = document.getElementById('btn-secondary');
+    if (btn) {
+      btn.classList.toggle('active', showSecondary);
+      btn.textContent = (showSecondary ? '- Hide Secondary Axes' : '+ Show Secondary Axes') + ' (0)';
+    }
+    refreshRows();
+  }
+</script>
+</body>
+</html>

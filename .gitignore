@@ -1,0 +1,15 @@
+# Secrets - NEVER commit API keys
+.env
+eval/.env
+
+# OS & Python artifacts
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Local SQLite databases & Promptfoo run caches
+*.db
+*.db-shm
+*.db-wal
+.promptfoo/
+eval/results/

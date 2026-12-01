@@ -1,0 +1,220 @@
+{
+  "title": "Local Storage & Retrieval Engine Selection for Agent Skills",
+  "verdict": "Adopt Python stdlib SQLite WAL + FTS5 + normalized alias table as the sole default; drop bundled local vector stores in favor of host-LLM query expansion.",
+  "reentry": {
+    "goal": "Select zero-dependency cross-agent cognitive ledger store",
+    "locked": "Zero pip wheels, <15ms cold lookup, multi-session concurrency safety",
+    "pending_decision": "Confirm whether optional vector plugin hook is needed"
+  },
+  "scqa": {
+    "situation": "Personal cognitive nodes across dozens of domains must be recalled in <10ms per turn",
+    "complication": "Embedded vector databases pull 300MB+ binary wheels and model weights, breaking drop-in skill portability",
+    "question": "Under Model-as-Planner, which local engine maximizes signal-to-noise and cross-agent reliability?",
+    "answer": "Let the host LLM expand synonyms and candidate terms; let stdlib SQLite FTS5 execute deterministic lookup"
+  },
+  "candidates": [
+    {
+      "id": "sqlite",
+      "name": "SQLite WAL + FTS5",
+      "is_baseline": true,
+      "tag": "⚡ Known Anchor (0-Baseline)"
+    },
+    {
+      "id": "duckdb",
+      "name": "DuckDB + FTS Extension",
+      "is_baseline": false,
+      "tag": "Embedded Analytical Engine"
+    },
+    {
+      "id": "lancedb",
+      "name": "LanceDB Local Vector",
+      "is_baseline": false,
+      "tag": "Embedded Multimodal Vector DB"
+    },
+    {
+      "id": "md_scan",
+      "name": "Raw Markdown Full Scan",
+      "is_baseline": false,
+      "tag": "Vanilla LLM-Wiki Files"
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "zero_dep",
+      "name": "Zero-Dependency Portability",
+      "weight": "Hard Gate",
+      "is_primary": true,
+      "cells": {
+        "sqlite": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "Ships in Python 3.9+ stdlib across all OSes",
+          "detail": "Native sqlite3 + FTS5 works out-of-the-box on macOS, Linux, Windows, and air-gapped sandboxes"
+        },
+        "duckdb": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Requires binary wheel + network extension fetch",
+          "detail": "PEP 668 system Pythons reject pip installs, and offline sandboxes block runtime FTS downloads"
+        },
+        "lancedb": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Requires PyArrow + 300MB+ embedding weights",
+          "detail": "Heavy cold install violates lightweight folder-based skill distribution"
+        },
+        "md_scan": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "Pure stdlib pathlib file reads",
+          "detail": "Zero external dependencies required"
+        }
+      }
+    },
+    {
+      "id": "latency",
+      "name": "Cold CLI Lookup Latency",
+      "weight": "Core UX (<15ms)",
+      "is_primary": true,
+      "cells": {
+        "sqlite": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "~4ms in-process / ~30ms subprocess cold query",
+          "detail": "Primary-key alias lookup + FTS5 BM25 over 10k nodes completes in under 5ms"
+        },
+        "duckdb": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "~60ms engine init + extension load per call",
+          "detail": "Columnar OLAP startup overhead penalizes short-lived CLI invocations"
+        },
+        "lancedb": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "80-400ms query embedding load without daemon",
+          "detail": "Requires keeping a background embedding server alive to avoid cold model load"
+        },
+        "md_scan": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Degrades >100ms past 1,000 markdown files",
+          "detail": "Linear directory walk lacks inverted index and normalized alias keys"
+        }
+      }
+    },
+    {
+      "id": "fuzzy_recall",
+      "name": "LLM-Free Fuzzy Semantic Recall",
+      "weight": "Boundary Capability",
+      "is_primary": true,
+      "cells": {
+        "sqlite": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "Lexical tokens + bound aliases only",
+          "detail": "Relies on the active host LLM to bridge colloquial phrasing into technical terms"
+        },
+        "duckdb": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "Lexical BM25 without vector extension",
+          "detail": "Same lexical boundary as SQLite FTS5 unless paired with external embeddings"
+        },
+        "lancedb": {
+          "score": 1,
+          "evidence_tier": "verified",
+          "summary": "Native dense ANN cosine similarity recall",
+          "detail": "Matches unexpanded colloquial queries even without an active LLM planner"
+        },
+        "md_scan": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Raw substring regex grep only",
+          "detail": "No BM25 ranking or canonical alias normalization"
+        }
+      }
+    },
+    {
+      "id": "concurrency",
+      "name": "Multi-Session Write Safety & Dedup",
+      "weight": "Integrity Invariant",
+      "is_primary": true,
+      "cells": {
+        "sqlite": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "WAL concurrent reads + UNIQUE alias constraint",
+          "detail": "Database-enforced foreign keys physically prevent duplicate synonym rows across parallel sessions"
+        },
+        "duckdb": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Single-process write file lock contention",
+          "detail": "Concurrent upserts across 3+ active terminal sessions hit exclusive file-lock errors"
+        },
+        "lancedb": {
+          "score": 0,
+          "evidence_tier": "pitch",
+          "summary": "Append-only MVCC versions; needs compaction",
+          "detail": "Vendor docs highlight concurrent append versions, though small writes require periodic compaction"
+        },
+        "md_scan": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Race conditions on concurrent file edits",
+          "detail": "No transactional isolation or unique alias enforcement"
+        }
+      }
+    },
+    {
+      "id": "git_diff",
+      "name": "Plain-Text Git Diffability",
+      "weight": "Secondary Ops",
+      "is_primary": false,
+      "cells": {
+        "sqlite": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "Binary file; requires CLI snapshot export",
+          "detail": "Inspectable via cog.py list-domain or sqlite3 dump, not raw git diff"
+        },
+        "duckdb": {
+          "score": 0,
+          "evidence_tier": "verified",
+          "summary": "Binary single-file database",
+          "detail": "Same binary diff limitation as SQLite"
+        },
+        "lancedb": {
+          "score": -1,
+          "evidence_tier": "verified",
+          "summary": "Opaque binary Lance fragments & float vectors",
+          "detail": "Not human-inspectable without tooling"
+        },
+        "md_scan": {
+          "score": 1,
+          "evidence_tier": "verified",
+          "summary": "Native line-level Git diffs & editor friendly",
+          "detail": "Only candidate supporting direct plain-text merge conflict resolution"
+        }
+      }
+    }
+  ],
+  "analogies": [
+    {
+      "target": "Model-as-Planner + SQLite FTS5",
+      "anchor": "Claude Code ripgrep Agentic Search",
+      "diff": "Replaces searching exact code symbols across files with querying LLM-expanded concept aliases in SQLite—eliminating local vector DBs for the exact same reason"
+    },
+    {
+      "target": "LanceDB IVF-PQ Index",
+      "anchor": "SQLite B-Tree Index",
+      "diff": "Trades deterministic key-order traversal for quantized vector cluster proximity—winning headless fuzzy search at the cost of 300MB+ dependencies"
+    }
+  ],
+  "kill_criteria": [
+    "Switch to sqlite-vec or LanceDB if cognitive-align is decoupled from host LLMs into a standalone desktop search bar where raw colloquial user text cannot be expanded by an active model.",
+    "Add a plain-text Markdown sync export if multi-device line-level Git merge workflows become mandatory."
+  ],
+  "mental_check": "Check: If 4 parallel coding sessions execute cog.py upsert on different phrasings of the same concept simultaneously, SQLite WAL + UNIQUE(alias_norm) guarantees exactly 1 canonical row without lock errors."
+}

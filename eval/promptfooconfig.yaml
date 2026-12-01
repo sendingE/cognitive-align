@@ -1,0 +1,22 @@
+# ==============================================================================
+# cognitive-align · All-English Promptfoo A/B Evaluation Config
+# Run from project root (`cognitive-align-skill/`):
+#   npx -y promptfoo@latest eval -c eval/promptfooconfig.yaml --env-path .env -j 4 --filter-first-n 8
+#   npx -y promptfoo@latest view -y
+# ==============================================================================
+description: "cognitive-align All-English A/B Benchmark (Judged by gpt-6.2-sol)"
+
+prompts:
+  - id: file://prompts/raw_baseline.txt
+    label: "Group A · Raw Baseline"
+  - id: file://prompts/cognitive_aligned.txt
+    label: "Group B · cognitive-align"
+
+providers:
+  - id: "{{env.EVAL_TARGET_MODEL}}"
+
+defaultTest:
+  options:
+    provider: "{{env.EVAL_JUDGE_MODEL}}"
+
+tests: file://promptfoo_cases.json

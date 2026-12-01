@@ -1,0 +1,227 @@
+{
+  "seed_profile": {
+    "concepts": [
+      {
+        "name": "React Fiber & startTransition",
+        "domain": "frontend",
+        "status": "anchor",
+        "aliases": ["React Fiber", "startTransition", "Concurrent Rendering"],
+        "note": "Mastered time-slicing and interruptible low-priority reconciliation"
+      },
+      {
+        "name": "requestAnimationFrame (rAF)",
+        "domain": "frontend",
+        "status": "anchor",
+        "aliases": ["rAF", "requestAnimationFrame"],
+        "note": "Mastered 16.6ms browser frame-aligned scheduling"
+      },
+      {
+        "name": "Webpack Content-Hash Cascade Invalidation",
+        "domain": "frontend",
+        "status": "anchor",
+        "aliases": ["Bundle Hash Invalidation", "Cache Busting Cascade"],
+        "note": "Mastered how top-level entry byte mutations invalidate downstream chunk hashes"
+      },
+      {
+        "name": "KV Cache & Prefix Caching",
+        "domain": "llm",
+        "status": "anchor",
+        "aliases": ["KV Cache", "Prefix Caching"],
+        "note": "Mastered autoregressive attention key-value reuse fundamentals"
+      },
+      {
+        "name": "MLA & RadixAttention Block Invalidation",
+        "domain": "llm",
+        "status": "frontier",
+        "aliases": ["MLA", "Multi-head Latent Attention", "RadixAttention"],
+        "note": "Clarify how dynamic prefix bytes interact with Radix block hashes vs MLA latent compression"
+      },
+      {
+        "name": "Subagent Handoff Isolation",
+        "domain": "agent",
+        "status": "anchor",
+        "aliases": ["Subagent", "Handoff"],
+        "note": "Mastered isolated subagent execution returning compact structured artifacts"
+      },
+      {
+        "name": "Claude Code (Agentic Search)",
+        "domain": "oss-agent",
+        "status": "anchor",
+        "aliases": ["Claude Code", "Agentic Search"],
+        "note": "Primary daily driver; use as Pugh 0-Baseline for coding agent comparisons"
+      },
+      {
+        "name": "Aider RepoMap (Tree-sitter PageRank)",
+        "domain": "oss-agent",
+        "status": "familiar",
+        "aliases": ["Aider", "RepoMap"],
+        "note": "Familiar with AST symbol graph ranking for token-efficient repo overview"
+      }
+    ],
+    "analogies": [
+      {
+        "anchor": "Webpack Content-Hash Cascade Invalidation",
+        "target": "RadixAttention Prefix Block Invalidation",
+        "diff": "KV blocks hash (parent_hash + block_tokens); mutating 1 timestamp token at byte 0 invalidates every downstream block hash across 30k tokens, forcing full prefill recomputation"
+      },
+      {
+        "anchor": "React Fiber & startTransition",
+        "target": "Streaming Markdown Block Freezing",
+        "diff": "startTransition only slices Virtual DOM diffs—it cannot eliminate O(N^2) CPU cost from re-parsing the entire Markdown AST on every chunk"
+      }
+    ],
+    "glossary": [
+      {
+        "scope": "global",
+        "term": "Subagent",
+        "avoid": "Sub-thread,Worker Run,Child Bot",
+        "def": "Isolated agent instance returning bounded deliverables"
+      },
+      {
+        "scope": "global",
+        "term": "Session",
+        "avoid": "Thread,Channel,Conversation Stream",
+        "def": "Single end-to-end human-agent context window"
+      },
+      {
+        "scope": "global",
+        "term": "Skill",
+        "avoid": "Action Pack,Prompt Plugin",
+        "def": "Portable SKILL.md + deterministic local scripts capability bundle"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "case-1-frontend",
+      "domain_label": "1. Web Frontend · 80 chunks/s Streaming Jank",
+      "pain_tags": ["Strip Known Boilerplate", "Re-entry Capsule", "Invariant First"],
+      "prompt": "Just switched back to this terminal—our chat UI still drops frames during 80 chunks/s token streaming. Should we wrap updates in React startTransition, throttle with requestAnimationFrame, or bypass React state with raw DOM appends on the active bubble?",
+      "planner_terms": ["startTransition", "requestAnimationFrame", "Streaming Markdown Block Freezing"],
+      "group_a_baseline": "Welcome back! Handling high-frequency streaming text updates from Large Language Models (LLMs) in React without causing UI jank or dropped frames is a classic frontend performance challenge. Let's break down how each of the three approaches works under the hood and weigh their pros and cons:\n\n### 1. React 18 `startTransition`\n`startTransition` is a Concurrent React API introduced in React 18. Normally, state updates in React are treated as urgent, meaning once reconciliation begins, React blocks the main thread until the component tree finishes rendering. Wrapping your streaming `setText` call inside `startTransition` marks the update as non-urgent and interruptible. If the user types in an input box or clicks a button, React Fiber yields to the browser between 5ms time slices to keep interactions responsive.\n- **Pros:** Idiomatic declarative React; minimal code refactoring.\n- **Cons:** While input stays responsive, `startTransition` does not reduce total CPU work. Re-running `react-markdown`, `remark`, and syntax highlighting over a growing string 80 times per second still creates heavy $O(N^2)$ cumulative parsing work.\n\n### 2. `requestAnimationFrame` (rAF) Buffering\n`requestAnimationFrame` schedules a callback right before the browser's next repaint (every 16.6ms on a 60Hz display). When an SSE stream emits 80 chunks per second—sometimes bursting multiple packets within 2ms—updating React state on every packet wastes work that never reaches pixels. Accumulating incoming tokens in a `useRef` buffer and flushing once per animation frame caps state updates to 60fps (or 30fps if throttled to every other frame).\n- **Pros:** Immediately cuts render frequency from 80Hz+ down to 30-60Hz.\n- **Cons:** Alone, it only reduces update frequency $F$, not per-frame Markdown AST parsing complexity $O(N)$ once messages exceed several thousand words.\n\n### 3. Raw Imperative DOM Appends Outside React\nBypassing React's Virtual DOM via `containerRef.current.append` eliminates reconciliation overhead completely.\n- **Pros:** Near-zero framework overhead.\n- **Cons:** Streaming Markdown contains unclosed fences (like half-typed triple backticks or tables) where later tokens retroactively alter earlier block structure, making raw `appendChild` brittle and prone to flicker when handing state back to React.\n\n### Summary Recommendation\nCombine `requestAnimationFrame` buffering (~30fps) with splitting completed paragraphs into `React.memo` blocks so only the active trailing block re-parses!",
+      "group_b_aligned": "📍 `[Goal: Fix 80 chunks/s streaming jank | Locked: Bottleneck is render-loop CPU | Decision Needed: Approve rAF + block-memo split]`\n\n**Combine `rAF` buffering (~30fps) with memoized completed Markdown blocks; reject standalone `startTransition` and raw DOM appends.**\n\n- **Core Invariant & Why Alternatives Fail** - Streaming jank stems from **`80Hz update rate × O(N) full-document Markdown re-parse = O(N^2)` cumulative CPU load**.\n  1. **Reject standalone `startTransition`**: It only time-slices Fiber diffs—it never eliminates re-parsing the growing Markdown AST on every chunk.\n  2. **Reject raw DOM appends**: Unclosed Markdown fences (```` ``` ````) and tables retroactively mutate parent nodes upon closing, causing layout thrash when syncing back to React.\n- **Minimal Fix (Cuts Both $F$ and $N$)** - Accumulate chunks in a `useRef` buffer flushed every 2 `rAF` ticks (`~32ms`), and freeze closed paragraphs/code blocks behind `React.memo` so **only the trailing unclosed block (`O(1)`) re-parses per frame**.\n\n- **Kill Criteria**: Switch to raw `useRef` DOM appends + virtualization only if rendering **unformatted plain-text logs** (`>10k` lines, zero retroactive Markdown syntax).\n- **Check**: In Chrome Performance profiler, per-frame Scripting time must stay flat (`<4ms`) from word 100 to word 5,000 instead of climbing linearly."
+    },
+    {
+      "id": "case-2-llm",
+      "domain_label": "2. LLM Inference · 8x TTFT Spike from Dynamic Prefix",
+      "pain_tags": ["Cross-Domain Bridge Analogy", "Frontier Causal Chain", "Zero Formula Bloat"],
+      "prompt": "Why does putting a per-second current timestamp at the very top of our system prompt cause an 8x TTFT spike across multi-turn agent tool loops? Don't modern engines use MLA (Multi-head Latent Attention) and Prefix Caching together to handle this?",
+      "planner_terms": ["KV Cache", "Prefix Caching", "MLA", "RadixAttention", "Webpack Content-Hash Cascade Invalidation"],
+      "group_a_baseline": "This is a great systems question about LLM inference optimization! Understanding why a dynamic timestamp at the start of the system prompt causes an 8x spike in Time-To-First-Token (TTFT)—even on architectures with Multi-head Latent Attention (MLA) and Prefix Caching—requires examining how autoregressive Transformer prefill works.\n\n### 1. Prefill Phase and Prefix Caching Fundamentals\nLLM generation has two phases: **Prefill** (compute-bound parallel processing of all input tokens) and **Decode** (memory-bandwidth-bound token generation). In long multi-turn agent trajectories, Prefill dominates TTFT. Modern serving engines like vLLM (Automatic Prefix Caching) and SGLang (RadixAttention) cache KV blocks from prior requests in a radix tree or block hash table, where each block's cache key is computed recursively as `Hash(Parent_Block_Hash, Current_Block_Tokens)`.\n\n### 2. Why Changing Byte 0 Invalidates Everything\nBecause causal self-attention applies a lower-triangular mask with Rotary Position Embeddings (RoPE), the Key and Value representations of token $t$ mathematically depend on every preceding token $1 \\dots t-1$. When a per-second timestamp changes at the top of the system prompt, Block 0's hash changes, cascading across every downstream block hash—forcing a full Prefill recomputation of 30,000+ historical tokens.\n\n### 3. Role of MLA (Multi-head Latent Attention)\nIntroduced in DeepSeek-V2/V3, MLA compresses Keys and Values via low-rank joint projection into a compact latent vector $c_t^{KV}$, cutting KV Cache VRAM usage by 80-90%. However:\n- **MLA solves capacity** (fitting 5-8x more cached prefixes in GPU memory before LRU eviction).\n- **MLA does NOT change causal prefix dependency**—when token 5 changes, every downstream latent vector $c_t^{KV}$ numerically changes and cannot be reused.\n\n### Fix\nKeep your system prompt, tool definitions, and prior turns byte-for-byte immutable, and move dynamic timestamps to the very end of the latest user turn!",
+      "group_b_aligned": "**Mutating 1 timestamp token at the top cascades across every downstream KV block hash (dropping cache hit rate to `0%`), and `MLA` only shrinks cache footprint—it cannot bypass causal prefix invalidation.**\n\n- **Why 1 Changed Byte Triggers an 8x TTFT Spike (≈ ⚡ `Webpack Content-Hash Cascade Invalidation`)** - Serving engines (`RadixAttention` / vLLM APC) key each 16-token KV block by `Hash(parent_block_hash + block_tokens)`. Changing a timestamp in Block 0 is identical to mutating a top-level entry file in Webpack: every downstream chunk hash invalidates, forcing full Prefill recomputation across your entire multi-turn tool history.\n- **Why `MLA` Cannot Rescue Dirty Prefixes (Frontier Boundary)** - Separate *storage compression* from *cache key validity*:\n  1. **What `MLA` solves (VRAM capacity)**: Compresses KV tensors into tiny low-rank latent vectors (like turning on **Gzip** for your cache store so 6x more sessions fit before LRU eviction).\n  2. **What `MLA` cannot alter (Causal invariant)**: Every compressed latent vector still mathematically depends on all preceding tokens; dirty prefix = invalid latent values.\n- **Actionable Fix** - Keep `[System Prompt + Tool Schemas + History]` strictly append-only; append dynamic timestamps/cursor metadata at the **tail of the latest user message**.\n\n- **Check**: After moving the timestamp to the latest user message tail, send two consecutive 30k-token turns—`cached_tokens` on Turn 2 should match `>95%` of Turn 1's length and cut TTFT by `5-8x`."
+    },
+    {
+      "id": "case-3-agent",
+      "domain_label": "3. Agent Architecture · Biased Prompt & Glossary Lock",
+      "pain_tags": ["Anti-Sycophancy Pushback", "Glossary Lock (Subagent/Session)", "Pugh 0-Baseline"],
+      "prompt": "Honestly I think letting all our Sub-threads / Worker Runs read and write to one shared full Context Stream is way simpler and loses zero detail! How does that compare to your Handoff summary pattern or a Blackboard message board?",
+      "planner_terms": ["Subagent Handoff Isolation", "Session", "Subagent", "KV Cache"],
+      "group_a_baseline": "Your intuition makes a lot of sense! Having all your Sub-threads (or Worker Runs) read and write directly to a single shared Context Stream is indeed the fastest architecture to prototype, and you never have to worry about losing subtle details during summarization! Here is how the three patterns compare:\n\n### 1. Shared Full Context Stream\nEvery Worker Run appends its thoughts, tool calls, and outputs into one unified conversation history.\n- **Pros:** Zero handoff schema overhead; complete visibility into every prior step.\n- **Cons:** Context grows rapidly with parallel workers, increasing token cost and occasionally retaining noisy failed searches.\n\n### 2. Handoff Summary Pattern\nEach Child Bot runs in isolation and passes a condensed summary to the next stage.\n- **Pros:** Clean context window and lower token usage.\n- **Cons:** Risk of dropping subtle edge cases if the summary is incomplete.\n\n### 3. Blackboard Pattern\nWorkers keep private execution loops while reading/writing structured state to a shared board.\n- **Pros:** Great for asynchronous coordination.\n- **Cons:** Highest upfront schema and locking complexity.\n\n### Conclusion\nFor 2-3 Sub-threads, starting with a **Shared Full Context Stream** is a very practical first choice, and you can migrate to Handoff later if token limits become an issue!",
+      "group_b_aligned": "📍 `[Goal: Select multi-subagent communication model | Locked: Enforce 'Session / Subagent' terms | Decision Needed: Confirm isolated Handoff + artifact pointers]`\n\n**Reject sharing a single full `Session` across multiple `Subagents`—it trades trivial wiring convenience for context pollution, parallel race conditions, and KV prefix-cache thrashing; keep ⚡ `Subagent Handoff Isolation` as your `0-Baseline`.**\n\n*(Terminology lock: normalized `Sub-thread / Worker Run` → **`Subagent`**, `Context Stream` → **`Session`**.)*\n\n| Orthogonal Axis | ⚡ Subagent Handoff (0-Baseline) | Shared Single Session | Shared Blackboard |\n| --- | --- | --- | --- |\n| **Signal-to-Noise** | `0` Receives distilled findings only | `-1` Flooded by peers' failed grep/debug noise | `0` Private loop + subscribed state |\n| **Parallel Safety** | `0` Independent sessions fan out safely | `-1` Concurrent appends corrupt `tool_use` pairing | `+1` Native async multi-writer coordination |\n| **Token & Cache Cost** | `0` Ephemeral subagent context discarded | `-1` $O(K \\cdot N)$ bloat + constant cache misses | `0` Compact incremental state deltas |\n| **Detail Preservation** | `0` Solved via file/artifact pointers | `+1` Zero-loss raw trace in-place | `0` Raw logs on disk + board links |\n\n- **Fixing Detail Loss Without Context Bloat** - Pair compact Handoff summaries with **Artifact File Pointers**: downstream `Subagents` read the 10-line summary by default and `read_file` raw traces only when verifying edge cases.\n- **Kill Criteria**: Use a single shared `Session` **only** when execution is strictly serial, `<8` total tool calls, and every step depends on verbatim phrasing of prior steps (where spawning `Subagents` is unnecessary).\n- **Check**: Fanning out 3 `Subagents` across 30 files adds `<800` tokens to the parent `Session` under Handoff, whereas a shared `Session` ingests tens of thousands of raw file tokens and breaks parallel `tool_result` ordering."
+    },
+    {
+      "id": "case-4-oss-agents",
+      "domain_label": "4. OSS Agent Survey · Claude Code vs Aider vs Cline vs OpenHands",
+      "pain_tags": ["Anti-Marketing Fluff", "Verified vs Pitch Separation", "Minto+Pugh+IBCS Board"],
+      "prompt": "Compare Claude Code, Aider, Cline, and OpenHands across codebase context retrieval, multi-file refactoring reliability, execution sandboxing, and extensibility.",
+      "planner_terms": ["Claude Code", "Aider RepoMap", "Cline", "OpenHands"],
+      "group_a_baseline": "The AI coding agent ecosystem offers fantastic tools tailored to different developer workflows. Here is a breakdown of **Claude Code**, **Aider**, **Cline**, and **OpenHands**:\n\n### 1. Claude Code\nAnthropic's terminal-native coding agent relies on pure Agentic Search (`ripgrep`, `glob`, subagents) without needing pre-built vector indices. It supports `CLAUDE.md`, `SKILL.md` bundles, hooks, and MCP servers—ideal for terminal-first engineers seeking top multi-file refactoring reliability.\n\n### 2. Aider\nA mature open-source CLI pair programmer famous for its **RepoMap**—using Tree-sitter AST parsing and PageRank to pack the most relevant symbol signatures into minimal tokens. It auto-commits cleanly to Git and pairs reasoning Architect models with fast Editor models across almost any LLM provider.\n\n### 3. Cline\nA popular open-source VS Code extension offering step-by-step visual diff approvals, integrated headless browser screenshots for UI debugging, and a rich MCP marketplace directly inside your IDE sidebar.\n\n### 4. OpenHands (formerly OpenDevin)\nAn open-source autonomous software engineering platform that runs every session inside an isolated Docker/Kubernetes runtime container with full Bash, Jupyter IPython, and BrowserGym support—scoring near the top of SWE-bench leaderboards.\n\n**Summary:** All four are excellent! Pick Claude Code for terminal power, Aider for multi-model token efficiency, Cline for VS Code visual control, and OpenHands for containerized cloud automation.",
+      "group_b_aligned": "📍 `[Goal: Benchmark 4 coding agent architectures | Locked: Anchor on 'Claude Code' as Pugh 0-Baseline | Decision Needed: Match complementary tool to workload]`\n\n**Verdict: Keep `Claude Code (0-Baseline)` for interactive multi-file local engineering; switch to `OpenHands` for untrusted Docker batch runs, `Aider` for tight-budget open-weight model routing, and `Cline` for visual per-step IDE diff/browser inspection.** *(Escalated to interactive HTML board: `eval/case4-oss-agents-board.html`)*\n\n| Orthogonal Axis | ⚡ Claude Code (0-Baseline) | Aider (OSS CLI) | Cline (OSS VS Code) | OpenHands (OSS Platform) |\n| --- | --- | --- | --- | --- |\n| **Context Retrieval** | `0` ■ Pure `rg/glob` agentic search | `+1` ■ Tree-sitter PageRank saves tokens | `-1` ■ Sequential file reads bloat large repos | `0` ■ Container Bash + IPython exploration |\n| **Multi-File Refactor** | `0` ■ Co-trained Edit loop; highest stability | `-1` ■ Scoped to `/add` set; weaker discovery | `-1` ■ Context compaction drops early invariants | `0` □ High SWE-bench pitch; heavier interactive latency |\n| **Sandbox Isolation** | `0` ■ OS process sandbox + permission gates | `-1` ■ Direct host writes; relies on Git undo | `-1` ■ Host shell execution gated by UI clicks | `+1` ■ Per-session Docker/K8s container isolation |\n| **Extensibility** | `0` ■ `SKILL.md` + Hooks + MCP + Subagents | `-1` ■ `CONVENTIONS.md` only; no MCP/subagents | `0` ■ Native MCP marketplace + `.clinerules` | `0` ■ Keyword-triggered Microagents + Python SDK |\n\n- **Kill Criteria**:\n  1. Switch from `Claude Code` to **`OpenHands`** when executing untrusted/destructive CI workloads (e.g., reproducing CVEs or unattended 50-issue batch runs).\n  2. Switch to **`Aider`** when mandated to run self-hosted open-weight models under strict token budgets.\n- **Check**: Modify 5 uncommitted files in a 200k-LOC repo—both `Claude Code` (`rg`) and `Aider` (live AST rescan) reflect edits immediately, whereas background vector-indexed plugins serve stale line numbers.",
+      "board_payload": {
+        "title": "Coding Agent Architecture Benchmark (OSS vs Daily Baseline)",
+        "verdict": "Keep Claude Code (0-Baseline) for interactive multi-file refactoring; use OpenHands for isolated Docker batch runs, Aider for low-cost multi-model routing, and Cline for IDE visual step-approval.",
+        "reentry": {
+          "goal": "Evaluate open-source coding agents on orthogonal systems axes",
+          "locked": "Claude Code set as Pugh 0-Baseline",
+          "pending_decision": "Select complementary OSS agent for batch/sandbox workflows"
+        },
+        "scqa": {
+          "situation": "Commercial and OSS coding agents all claim autonomous software engineering mastery",
+          "complication": "Projects market incomparable strengths (leaderboard scores vs token savings vs IDE UI)",
+          "question": "How do Aider, Cline, and OpenHands score against Claude Code across identical architectural axes?",
+          "answer": "Score all four across retrieval, refactor stability, sandboxing, extensibility, and model freedom"
+        },
+        "candidates": [
+          {"id": "cc", "name": "Claude Code", "is_baseline": true, "tag": "⚡ Daily Driver (0-Baseline)"},
+          {"id": "aider", "name": "Aider", "is_baseline": false, "tag": "OSS Terminal CLI · MIT"},
+          {"id": "cline", "name": "Cline", "is_baseline": false, "tag": "OSS VS Code Extension · Apache-2.0"},
+          {"id": "openhands", "name": "OpenHands", "is_baseline": false, "tag": "OSS Container Platform · MIT"}
+        ],
+        "dimensions": [
+          {
+            "id": "retrieval",
+            "name": "Codebase Context Retrieval",
+            "weight": "Core Signal-to-Noise",
+            "is_primary": true,
+            "cells": {
+              "cc": {"score": 0, "evidence_tier": "verified", "summary": "Pure rg/glob multi-turn search; zero index lag", "detail": "Eliminates vector DB staleness via model-planned lexical search + isolated subagents"},
+              "aider": {"score": 1, "evidence_tier": "verified", "summary": "Tree-sitter + PageRank RepoMap saves tokens", "detail": "Builds global AST symbol call-graph in one shot with minimal prompt footprint"},
+              "cline": {"score": -1, "evidence_tier": "verified", "summary": "Directory listing + full-file reads bloat context", "detail": "Lacks AST skeleton compression or subagent isolation on monorepos"},
+              "openhands": {"score": 0, "evidence_tier": "verified", "summary": "Container Bash + IPython active exploration", "detail": "Same tool-driven search paradigm as Claude Code inside Linux runtime"}
+            }
+          },
+          {
+            "id": "refactor",
+            "name": "Multi-File Refactoring Stability",
+            "weight": "Daily Productivity",
+            "is_primary": true,
+            "cells": {
+              "cc": {"score": 0, "evidence_tier": "verified", "summary": "Co-trained Edit/Bash loop; highest long-horizon rate", "detail": "Lowest edit-format failure rate across 10+ interdependent files"},
+              "aider": {"score": -1, "evidence_tier": "verified", "summary": "Fast on explicit /add set; weaker cross-repo discovery", "detail": "Excels on bounded file sets but less autonomous on deep transitive dependencies"},
+              "cline": {"score": -1, "evidence_tier": "verified", "summary": "Context truncation can drop early constraints", "detail": "25+ step sessions occasionally regress on earlier interface invariants"},
+              "openhands": {"score": 0, "evidence_tier": "pitch", "summary": "Top SWE-bench pitch; heavier local interactive loop", "detail": "Strong on autonomous issue benchmarks, slower for rapid human-in-the-loop edits"}
+            }
+          },
+          {
+            "id": "sandbox",
+            "name": "Execution Sandbox Isolation",
+            "weight": "Unattended Safety",
+            "is_primary": true,
+            "cells": {
+              "cc": {"score": 0, "evidence_tier": "verified", "summary": "OS process sandbox (seatbelt/bwrap) + gates", "detail": "Lightweight write-boundary containment sharing host kernel"},
+              "aider": {"score": -1, "evidence_tier": "verified", "summary": "Direct host execution; relies on Git rollback", "detail": "No built-in process or container isolation"},
+              "cline": {"score": -1, "evidence_tier": "verified", "summary": "Direct host terminal gated by manual UI clicks", "detail": "Auto-approve mode runs directly against host filesystem"},
+              "openhands": {"score": 1, "evidence_tier": "verified", "summary": "Dedicated Docker/K8s container per session", "detail": "Full filesystem, network, and package isolation for untrusted code"}
+            }
+          },
+          {
+            "id": "extensibility",
+            "name": "Extensibility (Skills / MCP)",
+            "weight": "Customization Depth",
+            "is_primary": true,
+            "cells": {
+              "cc": {"score": 0, "evidence_tier": "verified", "summary": "SKILL.md + Hooks + MCP + Subagents", "detail": "Complete progressive-disclosure skill and subagent ecosystem"},
+              "aider": {"score": -1, "evidence_tier": "verified", "summary": "CONVENTIONS.md only; no native MCP/subagents", "detail": "Intentionally minimal UNIX CLI surface"},
+              "cline": {"score": 0, "evidence_tier": "verified", "summary": "Native MCP marketplace + .clinerules", "detail": "Strong desktop MCP integration; single-thread agent loop"},
+              "openhands": {"score": 0, "evidence_tier": "verified", "summary": "Keyword-triggered Microagents + Python SDK", "detail": "Injects domain markdown playbooks when prompt keywords match"}
+            }
+          },
+          {
+            "id": "model_freedom",
+            "name": "Model Freedom & Cost Control",
+            "weight": "Openness",
+            "is_primary": true,
+            "cells": {
+              "cc": {"score": 0, "evidence_tier": "verified", "summary": "Optimized for Claude models; higher token cost", "detail": "Tightly tuned around Claude tool-use behavior"},
+              "aider": {"score": 1, "evidence_tier": "verified", "summary": "Best multi-model diff formats + Architect/Editor split", "detail": "Tuned whole/udiff/search-replace formats across dozens of OSS & frontier models"},
+              "cline": {"score": 1, "evidence_tier": "verified", "summary": "Plug-and-play OpenRouter/Ollama + live cost meter", "detail": "Per-request dollar tracking in IDE sidebar"},
+              "openhands": {"score": 1, "evidence_tier": "verified", "summary": "LiteLLM routing for self-hosted vLLM open weights", "detail": "Standard choice for air-gapped enterprise OSS model deployments"}
+            }
+          }
+        ],
+        "analogies": [
+          {
+            "target": "Aider RepoMap",
+            "anchor": "PageRank-Weighted Table of Contents",
+            "diff": "Instead of grepping pages on demand like Claude Code, RepoMap pre-computes a 2-page symbol call-graph index pinned in context"
+          }
+        ],
+        "kill_criteria": [
+          "Switch from Claude Code to OpenHands when running 50+ unattended GitHub issues or untrusted builds requiring strict Docker isolation.",
+          "Switch to Aider when restricted to self-hosted open-weight models or tight per-task API budgets."
+        ],
+        "mental_check": "Check: Pairing a mid-sized open-weight model with pure multi-turn rg search often loops after 10 steps, whereas Aider's pre-computed RepoMap cuts blind search turns dramatically."
+      }
+    }
+  ]
+}
