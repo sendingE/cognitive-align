@@ -13,15 +13,15 @@ Fetched **30 real open-source English benchmark items** preserving native IDs, e
 | `wildbench-01` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: 1. stock market, kitesurfing, diving, nature 2. yes! 3. ... | 13 Checklist items (Ref: 415 words) |
 | `wildbench-02` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: i have opensips 3.3, opensips control panel  and mariadb... | 10 Checklist items (Ref: 297 words) |
 | `wildbench-03` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: can this paradox constitute as a logical fallacy? \| How... | 9 Checklist items (Ref: 321 words) |
-| `wildbench-04` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Create a google colab script download al image uploaded ... | 13 Checklist items (Ref: 319 words) |
-| `wildbench-05` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Hi - in Python, I have a pandas dataframe with 5 columns... | 9 Checklist items (Ref: 199 words) |
-| `wildbench-06` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: First give me all the characters used in french language... | 10 Checklist items (Ref: 416 words) |
-| `wildbench-07` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Hey! I wanted to ask you something. Is it possible to ex... | 9 Checklist items (Ref: 518 words) |
-| `wildbench-08` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: UPDATE News_Editor  SET EditorId = merged.EditorID FROM ... | 11 Checklist items (Ref: 233 words) |
-| `wildbench-09` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Please provide me python code to go through a directory ... | 11 Checklist items (Ref: 194 words) |
-| `wildbench-10` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: How can an algorithm be modified such that it runs obliv... | 16 Checklist items (Ref: 409 words) |
-| `wildbench-11` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | I ran the following code for a binary classification task w/ an SVM in b... | 10 Checklist items (Ref: 528 words) |
-| `wildbench-12` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | a specific feature using Firebase and Tailwind CSS. The objective is to ... | 11 Checklist items (Ref: 364 words) |
+| `wildbench-04` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | looks nice and greeny. now fill all these “Environmental Topics” with ad... | 15 Checklist items (Ref: 637 words) |
+| `wildbench-05` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Create a google colab script download al image uploaded ... | 13 Checklist items (Ref: 319 words) |
+| `wildbench-06` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Hi - in Python, I have a pandas dataframe with 5 columns... | 9 Checklist items (Ref: 199 words) |
+| `wildbench-07` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: First give me all the characters used in french language... | 10 Checklist items (Ref: 416 words) |
+| `wildbench-08` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Hey! I wanted to ask you something. Is it possible to ex... | 9 Checklist items (Ref: 518 words) |
+| `wildbench-09` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: UPDATE News_Editor  SET EditorId = merged.EditorID FROM ... | 11 Checklist items (Ref: 233 words) |
+| `wildbench-10` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | Trees have many applications in computer science. Perhaps the most commo... | 12 Checklist items (Ref: 62 words) |
+| `wildbench-11` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: Please provide me python code to go through a directory ... | 11 Checklist items (Ref: 194 words) |
+| `wildbench-12` | `allenai/WildBench (v2/test)` | `tech_qa_checklist_density` | [Prior context: How can an algorithm be modified such that it runs obliv... | 16 Checklist items (Ref: 409 words) |
 | `deepresearch-01` | `allenai/deepresearch-bench (en/test)` | `multi_source_fair_comparison` | Regarding the attitude control problem for UAVs, most open-source flight... | RACE weights + Readability/Insight criteria (Science & Technology) |
 | `deepresearch-02` | `allenai/deepresearch-bench (en/test)` | `multi_source_fair_comparison` | Which Obsidian plugins can effectively replicate Notion's multi-view dat... | RACE weights + Readability/Insight criteria (Software Development) |
 | `deepresearch-03` | `allenai/deepresearch-bench (en/test)` | `multi_source_fair_comparison` | In the field of FinTech, machine learning algorithms are now widely appl... | RACE weights + Readability/Insight criteria (Finance & Business) |

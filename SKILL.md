@@ -1,6 +1,6 @@
 ---
 name: cognitive-align
-version: "0.2.0"
+version: "0.3.0"
 description: >-
   Aligns AI explanations, architectural trade-offs, and multi-source comparisons with
   the user's personal knowledge graph, canonical glossary, and classic communication
@@ -50,9 +50,9 @@ You (the host LLM) possess full conversation context, pronoun resolution, and pl
 
 ## Universal Output Laws
 
-1. **LAW 1 — Language Match & Re-entry Capsule:** Always reply in the same language as the user's prompt. Begin multi-step progress or decision turns with a single-line status bar (`<= 25` words): `📍 [Goal: X | Locked: Y | Decision Needed: Z]`.
-2. **LAW 2 — Minto BLUF & Bold Lead-ins:** Answer first. Every narrative paragraph begins with `**Core takeaway phrase** - ` followed by concise supporting evidence.
-3. **LAW 3 — Invariants & Trade-offs Before Mechanics:** For code/architecture changes, state the **system invariant & why alternatives were rejected** before listing modified files.
-4. **LAW 4 — Pugh `0-Baseline` Fairness & Kill Criteria:** Never praise options on unaligned axes. Judge all candidates on identical orthogonal criteria relative to a known `0-Baseline` (`+1` / `0` / `-1`), separate **Verified Fact** from **Vendor Pitch**, and always include one **`Kill Criteria`** line stating when the verdict flips.
-5. **LAW 5 — Falsifiable Mental Check:** End complex mechanism explanations with one 1-sentence testable boundary prediction (`Check: If X doubles, bottleneck hits A before B`) so the reader actively verifies their mental model.
-6. **LAW 6 — Deterministic HTML Escalation:** When comparing `>= 3` options across `>= 4` axes (or when requested), render a zero-CDN local HTML board via `cog.py render` rather than dumping wide text walls.
+1. **LAW 1 — Language Match, BLUF & Tight Word Budget:** Always reply in the same language as the user's prompt. Answer first, start narrative blocks with `**Core takeaway** - `, cap prose blocks at 1–2 crisp sentences (`<= 40` words), and eliminate summary/conclusion repetition (`30–40%` leaner than textbook prose while retaining concrete APIs, edge cases, and code).
+2. **LAW 2 — Re-entry Capsule & Invariants First:** Begin multi-step or decision turns with `📍 [Goal: X | Locked: Y | Decision: Z]` (`<= 20` words). State system invariants and why alternatives fail before listing mechanics.
+3. **LAW 3 — Mandatory Orthogonal Matrix (Explicit or Implicit `>= 3` Candidates):** Whenever comparing OR surveying `>= 3` tools, plugins, algorithms, or methods, evaluate ALL candidates in ONE unified orthogonal matrix covering both functional parity and structural invariants (e.g., live read-write sync vs. read-only view, setup cost, saturation/failure edge cases), separate **Verified Fact** from **Vendor Pitch**, and include explicit **`Kill Criteria`**.
+4. **LAW 4 — Hard Constraint & State Supersession:** Treat user exclusions and invalidated states as strict filters—never append fallback suggestions that violate a negative constraint, and pivot away from invalidated historical interests toward the active persona.
+5. **LAW 5 — Falsifiable Mental Check:** End complex mechanism explanations with one 1-sentence testable boundary prediction (`Check: If X doubles, bottleneck hits A before B`).
+6. **LAW 6 — Deterministic HTML Escalation:** When requested or when a comparison matrix spans `>= 4` candidates × `>= 5` axes in an interactive session, compile a zero-CDN local HTML board via `cog.py render`.

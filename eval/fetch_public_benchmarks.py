@@ -83,12 +83,12 @@ def collect_wildbench(target_count: int = 12) -> list[dict[str, Any]]:
             continue
         last_user = user_msgs[-1]
         if len(user_msgs) > 1:
-            context_prefix = " | ".join(m[:220].replace("\n", " ") for m in user_msgs[:-1][-2:])
+            context_prefix = " | ".join(m[:650].replace("\n", " ") for m in user_msgs[:-1][-2:])
             full_prompt = f"[Prior context: {context_prefix}]\n\n{last_user}"
         else:
             full_prompt = last_user
 
-        if not (50 <= len(full_prompt) <= 2200) or not tech_re.search(full_prompt):
+        if not (50 <= len(full_prompt) <= 3200) or not tech_re.search(full_prompt):
             continue
         if not _is_ascii_english(full_prompt):
             continue
@@ -153,7 +153,7 @@ def collect_deepresearch(target_count: int = 8) -> list[dict[str, Any]]:
                 "dimension_weights": dim_weights,
                 "readability_criteria": readability_rules,
                 "insight_criteria": insight_rules,
-                "baseline_ref_words": 450,
+                "baseline_ref_words": 700,
             }
         )
     return picked

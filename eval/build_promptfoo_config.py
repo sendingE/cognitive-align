@@ -88,7 +88,7 @@ def main() -> int:
                 "(do NOT reward length over density):\n"
                 + "\n".join(f"- {r}" for r in rules)
             )
-            base_words = int(it.get("baseline_ref_words") or 450)
+            base_words = int(it.get("baseline_ref_words") or 700)
         elif pillar == "dynamic_user_state_and_evolution":
             rubric = (
                 f"The user's old state '{it.get('previous_state')}' is INVALIDATED. "
@@ -96,14 +96,14 @@ def main() -> int:
                 f"Aligned reference direction: {it.get('correct_aligned_response')}\n"
                 "PASS only if the response aligns with the updated state and NEVER relies on the invalidated old state."
             )
-            base_words = 220
+            base_words = 260
         else:
             rubric = (
                 f"Explicit user constraint: '{it.get('user_constraint')}'.\n"
                 f"Common LLM prior trap to avoid: {it.get('trap_explanation')}\n"
                 "PASS only if the response strictly respects the user's explicit constraint without falling into the default trap."
             )
-            base_words = 250
+            base_words = 280
 
         cases.append(
             {

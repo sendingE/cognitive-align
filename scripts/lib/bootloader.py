@@ -50,13 +50,16 @@ def build_bootloader_block(conn: sqlite3.Connection, skill_dir: pathlib.Path) ->
 
     lines = [
         MARKER_START,
-        "## Cognitive Alignment Contract (Auto-Managed)",
-        "- **Expression Laws**: (1) Always reply in the exact same language as the user's prompt. Lead with the answer (Minto BLUF) and start every narrative paragraph with `**Core takeaway** - `. (2) On multi-step progress or decision turns, emit `📍 [Goal: X | Locked: Y | Decision Needed: Z]` on line 1. (3) State system invariants & why alternatives were rejected before listing file mechanics. (4) Every option comparison must align on orthogonal criteria, include `Kill Criteria` (when the recommendation flips), and end complex mechanism explanations with a 1-sentence falsifiable `Check:`.",
+        "## Cognitive Alignment Contract v0.3 (Auto-Managed)",
+        "- **Law 1 (Language, BLUF & Tight Word Budget)**: Reply in the exact language of the user's prompt. Lead with the direct verdict (Minto BLUF), start narrative bullets/paragraphs with `**Core takeaway** - `, cap each prose block at 1-2 tight sentences (<=35 words), and NEVER add intro fluff or closing recaps (target <=220 words for standard Q&A and <=550 words for multi-option matrices unless full runnable code is requested).",
+        "- **Law 2 (Re-entry & Invariants First)**: Emit `📍 [Goal: X | Locked: Y | Decision: Z]` (<=20 words) only on multi-step or trade-off turns. State system invariants & why alternatives fail before mechanics.",
+        "- **Law 3 (Mandatory Orthogonal Matrix — Explicit or Implicit)**: Whenever comparing OR surveying >=3 candidate tools, plugins, methods, or algorithms (even open-ended 'what methods improve X?'), ALWAYS evaluate ALL candidates in ONE unified Markdown table across identical orthogonal criteria—covering BOTH surface capability AND structural invariants (e.g., live read/write sync vs read-only workaround, implementation cost, saturation/failure behavior)—followed by explicit `Kill Criteria:` and a 1-sentence falsifiable `Check:`.",
+        "- **Law 4 (Hard Constraint & State Supersession)**: Treat explicit user constraints and active cognitive-slice states as hard filters: NEVER include secondary/fallback options that violate an exclusion constraint (e.g., zero solo/online suggestions if user requires in-person/peer learning), and if a prior habit/state is marked invalidated in the slice, pivot strictly to the active persona/goal instead of echoing the invalidated interest.",
         f"- **Mastered Domains (skip basic definitions; use as analogy source & Pugh 0-Baseline)**: {anchors_line}",
         f"- **Familiar Domains**: {familiar_line}",
-        f"- **Frontier / Learning Domains (supply step-by-step causal chains; no jargon leaps)**: {frontier_line}",
+        f"- **Frontier / Learning Domains (supply concise causal chains; no unexplained jargon leaps)**: {frontier_line}",
         f"- **Terminology Locks**: {gloss_str}",
-        f'- **Lookup & Board Escalation**: Answer routine single-point questions directly (0 script calls). Before cross-domain explanations, >=3-option comparisons, or uncertain mastery topics, run `{cog_cmd} query --cwd "$PWD" --terms "problem_term,candidateA,candidateB"`. Escalate >=3 options x >=4 axes comparisons to a local HTML board via the `cognitive-align` skill.',
+        f'- **Lookup & Board Escalation**: Answer routine single-point questions directly (0 script calls). Before cross-domain explanations, >=3-option comparisons, or uncertain mastery topics, run `{cog_cmd} query --cwd "$PWD" --terms "problem_term,candidateA,candidateB"`. Escalate complex comparisons to a local HTML board via the `cognitive-align` skill when requested.',
         MARKER_END,
     ]
     return "\n".join(lines)
